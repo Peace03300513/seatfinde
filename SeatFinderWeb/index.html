@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SeatFinder 座席の空き状況</title>
+<meta name="theme-color" content="#0b5d63">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="css/style.css">
+<style>
+  .hero { padding: 36px 0 8px; }
+  .hero h1 { font-size: 34px; line-height: 1.1; margin: 0 0 10px; }
+  .hero p { margin: 0; color: var(--sub); }
+  .seats { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 8px; margin: 24px 0; }
+  .seats i { aspect-ratio: 1; border-radius: 30%; background: var(--ok); }
+  .seats i.u { background: var(--full); } .seats i.b { background: var(--busy); }
+  .go { display: grid; gap: 12px; }
+  .go a {
+    display: block; padding: 18px; border-radius: 16px; text-decoration: none;
+    background: var(--panel); color: var(--ink); border: 1px solid var(--line);
+  }
+  .go a.main { background: var(--brand); color: var(--brand-ink); border-color: var(--brand); }
+  .go b { display: block; font-size: 20px; }
+  .go span { font-size: 14px; opacity: .85; }
+  ul.check { list-style: none; padding: 0; margin: 0; }
+  ul.check li { padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 15px; }
+</style>
+</head>
+<body>
+<main>
+  <section class="hero">
+    <h1>SeatFinder<br>座席の空き状況</h1>
+    <p>図書館や学食の座席を、カメラとAI（YOLO）で判定。行く前にスマホで空きを確認できます。</p>
+  </section>
+
+  <div class="seats" aria-hidden="true">
+    <i></i><i class="u"></i><i class="u"></i><i></i><i class="b"></i><i></i><i class="u"></i><i></i>
+    <i class="u"></i><i></i><i></i><i class="u"></i><i></i><i class="u"></i><i class="u"></i><i></i>
+  </div>
+
+  <nav class="go">
+    <a class="main" href="child.html"><b>空き状況を見る</b><span>利用者用（子アプリ）：環境を選ぶと混み具合がわかる</span></a>
+    <a href="parent.html"><b>カメラで判定する</b><span>設置・管理者用（親アプリ）：スマホのカメラで座席を判定して送る</span></a>
+  </nav>
+
+  <h2>この端末の準備状況</h2>
+  <ul class="check">
+    <li id="c-mode">共有の設定：確認中…</li>
+    <li id="c-model">AIモデル：確認中…</li>
+    <li id="c-https">カメラの利用：確認中…</li>
+  </ul>
+  <p class="note">ホーム画面に追加すると、アプリのように開けます（iPhone：共有ボタン →「ホーム画面に追加」／Android：メニュー →「ホーム画面に追加」）。</p>
+</main>
+
+<script type="module">
+{
+  const { FIREBASE_CONFIG, MODEL_URL } = await import("./js/config.js");
+  const $ = (id) => document.getElementById(id);
+  $("c-mode").textContent = FIREBASE_CONFIG.apiKey
+    ? "共有の設定：✅ Firebase（どのスマホからでも見られる）"
+    : "共有の設定：⚠️ お試しモード（このスマホの中だけ。SETUP.md の手順でFirebaseを設定）";
+  try {
+    const r = await fetch(MODEL_URL, { method: "HEAD" });
+    const mb = Number(r.headers.get("Content-Length")) / 1e6;
+    $("c-model").textContent = r.ok ? `AIモデル：✅ ${MODEL_URL}${mb ? `（${mb.toFixed(1)} MB）` : ""}`
+                                    : `AIモデル：❌ ${MODEL_URL} がありません（SETUP.md の手順1）`;
+  } catch { $("c-model").textContent = "AIモデル：❌ 読み込めません"; }
+  $("c-https").textContent = window.isSecureContext && navigator.mediaDevices?.getUserMedia
+    ? "カメラの利用：✅ 使えます" : "カメラの利用：❌ https のページで開いてください";
+}
+</script>
+</body>
+</html>

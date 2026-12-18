@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>座席の空き状況</title>
+<meta name="theme-color" content="#0b5d63">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="css/style.css">
+<style>
+  .list { display: grid; gap: 10px; }
+  .card {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; align-items: center;
+    width: 100%; text-align: left; padding: 14px; border-radius: 14px;
+    background: var(--panel); border: 2px solid transparent; color: var(--ink);
+  }
+  .card[aria-pressed=true] { border-color: var(--brand); }
+  .card b { font-size: 18px; }
+  .card .free { font-size: 22px; font-weight: 800; text-align: right; }
+  .card .sub { font-size: 13px; color: var(--sub); }
+  #detail .head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .rate { margin: 12px 0 4px; }
+  .legend { display: flex; gap: 16px; font-size: 13px; color: var(--sub); margin-top: 6px; flex-wrap: wrap; }
+  .legend i { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 4px; vertical-align: -1px; }
+  svg { width: 100%; height: 160px; display: block; }
+</style>
+</head>
+<body>
+<header class="bar">
+  <a href="index.html" aria-label="トップへ">‹</a>
+  <h1>座席の空き状況</h1>
+  <span class="badge" id="mode">接続中…</span>
+</header>
+<main>
+  <p class="msg err hidden" id="storeErr"></p>
+  <h2>環境を選ぶ</h2>
+  <div class="list" id="list"><p class="note">読み込み中…</p></div>
+
+  <section id="detail" class="hidden">
+    <h2 id="dName"></h2>
+    <div class="panel">
+      <div class="head">
+        <span class="chip na" id="dLevel">-</span>
+        <span class="note" id="dTime"></span>
+      </div>
+      <div class="big" style="margin-top:8px">空き <span id="dFree">-</span><small style="font-size:20px"> / <span id="dTotal">-</span> 席</small></div>
+      <div class="rate note" id="dRate"></div>
+      <div class="progress"><i id="dBar"></i></div>
+      <p class="msg err hidden" id="dStale">⚠️ 1分以上更新されていません（カメラが止まっている可能性があります）</p>
+    </div>
+
+    <h2>空き状況マップ</h2>
+    <canvas class="map" id="map" width="640" height="400" aria-label="座席の位置と状態"></canvas>
+    <div class="legend"><span><i style="background:#2bb24c"></i>空き</span><span><i style="background:#e5483b"></i>使用中</span><span><i style="background:#ff9f1a"></i>荷物あり</span><span id="hidden"></span></div>
+    <p class="note">カメラから見た座席の位置です（カメラの映像は表示しません）。</p>
+
+    <h2>空き席数の推移</h2>
+    <svg id="chart" role="img" aria-label="空き席数の推移"></svg>
+    <p class="note" id="chartNote"></p>
+  </section>
+</main>
+<script type="module" src="js/child.js"></script>
+</body>
+</html>

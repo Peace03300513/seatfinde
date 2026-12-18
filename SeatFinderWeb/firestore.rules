@@ -1,0 +1,26 @@
+rules_version = '2';
+// SeatFinder 用の Firestore ルール（授業デモ用）
+// ・誰でも読める（子アプリはログイン不要）
+// ・書き込みは決まった項目・大きさのデータだけ許可（いたずら防止の最低限）
+// ※ 本番運用ではログイン（Firebase Authentication）を付けて、親アプリだけが書き込めるようにする
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /facilities/{name} {
+      allow read, delete: if true;
+      allow create, update: if request.resource.data.keys().hasOnly(
+          ['name','kind','total_seats','busy_thr','full_thr','conf','overlap','count_unmatched','note'])
+        && request.resource.data.total_seats is int
+        && request.resource.data.total_seats <= 2000;
+    }
+    match /status/{name} {
+      allow read, delete: if true;
+      allow create, update: if request.resource.data.keys().hasOnly(
+          ['facility','kind','time','total','used','bag','free','rate','level','ms','unmatched','aspect','seats'])
+        && request.resource.data.seats.size() <= 200;
+      match /history/{id} {
+        allow read: if true;
+        allow create: if request.resource.data.keys().hasOnly(['time','free','used','bag','total','level']);
+      }
+    }
+  }
+}

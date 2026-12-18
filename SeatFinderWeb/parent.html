@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>親アプリ｜カメラで判定</title>
+<meta name="theme-color" content="#0b5d63">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="bar">
+  <a href="index.html" aria-label="トップへ">‹</a>
+  <h1>親アプリ（カメラ側）</h1>
+  <span class="badge" id="mode">接続中…</span>
+</header>
+<main>
+  <p class="msg err hidden" id="storeErr"></p>
+
+  <h2>① 環境を選ぶ</h2>
+  <div class="row">
+    <div style="flex:3 1 200px">
+      <label for="facName">環境名（選ぶか入力：図書館／学食／図書館2階 など）</label>
+      <input type="text" id="facName" list="facList" value="図書館" autocomplete="off" enterkeyhint="go">
+      <datalist id="facList"></datalist>
+    </div>
+    <button class="primary" id="switchBtn" style="flex:1 1 120px">切り替え</button>
+  </div>
+  <p class="msg" id="facMsg"></p>
+
+  <details class="panel" id="settings">
+    <summary>② 環境の設定（座席数・混雑の基準）</summary>
+    <div class="row">
+      <div><label for="kind">種類（モード）</label><select id="kind"></select></div>
+      <div><label for="total">総座席数（カメラに映る範囲。0=自動）</label>
+        <input type="number" id="total" min="0" max="999" inputmode="numeric"></div>
+    </div>
+    <label for="busy">『やや混雑』になる使用率：<b id="busyV"></b></label>
+    <input type="range" id="busy" min="0.1" max="1" step="0.05">
+    <label for="full">『満席』になる使用率：<b id="fullV"></b></label>
+    <input type="range" id="full" min="0.1" max="1" step="0.05">
+    <label for="conf">AIの信頼度しきい値：<b id="confV"></b></label>
+    <input type="range" id="conf" min="0.1" max="0.9" step="0.05">
+    <label for="overlap">使用中と判定する重なり率（人物∩椅子／椅子）：<b id="overlapV"></b></label>
+    <input type="range" id="overlap" min="0.05" max="0.8" step="0.05">
+    <label><input type="checkbox" id="unmatched"> 椅子が見えない人物も『使用中』に数える</label>
+    <div class="row" style="margin-top:12px">
+      <button class="primary" id="saveBtn">💾 設定を保存</button>
+      <button class="danger" id="delBtn">🗑 この環境を削除</button>
+    </div>
+  </details>
+
+  <h2>③ カメラで判定</h2>
+  <div class="panel" id="loadBox">
+    <div class="note" id="loadMsg">AIモデルを読み込んでいます…</div>
+    <div class="progress"><i id="loadBar"></i></div>
+  </div>
+  <div class="row" style="margin-top:10px">
+    <button class="primary" id="camBtn" disabled>▶ カメラ開始</button>
+    <div><label for="interval">判定の間隔</label>
+      <select id="interval">
+        <option value="0">できるだけ速く</option><option value="1000" selected>1秒ごと</option>
+        <option value="3000">3秒ごと</option><option value="10000">10秒ごと</option>
+      </select></div>
+  </div>
+  <label style="margin-top:8px"><input type="checkbox" id="privacy" checked> 顔のあたりにモザイク</label>
+  <video id="video" playsinline muted class="hidden"></video>
+  <canvas id="view" width="640" height="480" style="margin-top:10px"></canvas>
+  <div class="stats">
+    <div><b id="sFree">-</b><span>空き</span></div>
+    <div><b id="sUsed">-</b><span>使用中</span></div>
+    <div><b id="sBag">-</b><span>荷物</span></div>
+    <div><b id="sTotal">-</b><span>総座席</span></div>
+  </div>
+  <p style="text-align:center;margin:10px 0 0"><span class="chip na" id="sLevel">判定前</span></p>
+  <p class="note" id="perf"></p>
+  <p class="note" id="sent"></p>
+
+  <h2>写真で判定（カメラが使えないとき）</h2>
+  <input type="file" id="photo" accept="image/*" capture="environment">
+</main>
+<script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/ort.min.js"></script>
+<script type="module" src="js/parent.js"></script>
+</body>
+</html>
