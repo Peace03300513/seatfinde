@@ -11,6 +11,11 @@ export const FIREBASE_CONFIG = {
   appId: "1:984085747479:web:46c91f54b6f4fc2a6a0952",
 };
 
+// 管理者ログイン（親アプリをログインした人だけにする）
+//   false：ログインなし（実験・デモ用。今はこちら）
+//   true ：ログインが必要。SETUP.md の手順4（アカウント作成と firestore_login.rules）をしてから true にする
+export const REQUIRE_LOGIN = false;
+
 // ② AIモデル（Colab で変換した ONNX ファイル）
 export const MODEL_URL = "model/yolo11n.onnx";
 export const MODEL_SIZE = 640;        // 変換したときの imgsz（640 / 480 / 416 / 320）

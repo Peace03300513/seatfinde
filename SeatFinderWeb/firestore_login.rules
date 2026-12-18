@@ -1,0 +1,40 @@
+rules_version = '2';
+// SeatFinder 用の Firestore ルール
+// ・読み込み：誰でもOK（子アプリはログイン不要）
+// ・書き込み：ログインした管理者だけ（親アプリ）。決まった形・大きさのデータだけ許可
+//   管理者のアカウントは Firebase の「Authentication」で作る（SETUP.md 手順4）
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAdmin() { return request.auth != null; }
+
+    match /facilities/{name} {
+      allow read: if true;
+      allow delete: if isAdmin();
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasOnly(
+          ['name','kind','total_seats','busy_thr','full_thr','conf','overlap','count_unmatched','note'])
+        && request.resource.data.total_seats is int
+        && request.resource.data.total_seats <= 2000;
+    }
+    match /status/{name} {
+      allow read: if true;
+      allow delete: if isAdmin();
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasOnly(
+          ['facility','kind','time','total','used','bag','free','rate','level','ms','unmatched','aspect','seats'])
+        && request.resource.data.seats.size() <= 200;
+      match /history/{id} {
+        allow read: if true;
+        allow create: if isAdmin()
+          && request.resource.data.keys().hasOnly(['time','free','used','bag','total','level']);
+      }
+    }
+    match /menus/{name} {
+      allow read: if true;
+      allow delete: if isAdmin();
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasOnly(['items','updated'])
+        && request.resource.data.items.size() <= 100;
+    }
+  }
+}

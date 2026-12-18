@@ -4,12 +4,12 @@
 //  ・URL に ?env=図書館 を付けると、その環境を選んだ状態で開く（QRコード掲示用）
 
 import { STALE_SEC } from "./config.js";
-import { openStore, safeName } from "./store.js";
+import { openStore, safeName, STOCK } from "./store.js";
 import { LEVEL_STYLE, STATE_COLOR } from "./seat_logic.js";
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-let store, facilities = [], statuses = {}, selected = null, unwatchHist = null, history = [];
+let store, facilities = [], statuses = {}, menus = {}, selected = null, unwatchHist = null, history = [];
 
 const ago = (t) => {
   const s = Math.max(0, Math.round((Date.now() - t) / 1000));
@@ -28,9 +28,35 @@ function renderList() {
       <span class="free">${st ? `${st.free}<small style="font-size:13px"> / ${st.total}席</small>` : "-"}</span>
       <span><span class="chip ${LEVEL_STYLE[lv]?.cls ?? "na"}">${st ? esc(lv) : "データなし"}</span></span>
       <span class="sub">${st ? (stale ? "⚠️ " : "") + ago(st.time) : ""}</span>
+      ${stockSummary(n)}
     </button>`;
   }).join("");
   for (const b of $("list").querySelectorAll(".card")) b.onclick = () => select(b.dataset.n);
+}
+
+// 一覧カード用：「売り切れ 2品・少なめ 1品」
+function stockSummary(n) {
+  const its = menus[n] || [];
+  if (!its.length) return "";
+  const out = its.filter((i) => i.status === "out").length, low = its.filter((i) => i.status === "low").length;
+  const parts = [];
+  if (out) parts.push(`売り切れ ${out}品`);
+  if (low) parts.push(`少なめ ${low}品`);
+  return `<span class="stock">🍱 ${parts.length ? parts.join("・") : "すべて在庫あり"}（全${its.length}品）</span>`;
+}
+
+function renderMenu() {
+  const its = (selected && menus[selected]) || [];
+  $("menuBox").classList.toggle("hidden", !its.length);
+  if (!its.length) return;
+  const order = { ok: 0, low: 1, out: 2 };
+  const sorted = [...its].sort((a, b) => order[a.status] - order[b.status]);
+  $("menuTitle").textContent = `商品の在庫（${its.length}品）`;
+  $("menu").innerHTML = sorted.map((it) => {
+    const st = STOCK[it.status] || STOCK.ok;
+    return `<div class="it ${esc(it.status)}"><b>${esc(it.name)}${it.price != null ? `<span class="note"> ${esc(it.price)}円</span>` : ""}</b>
+      <span class="chip ${st.cls}">${st.label}</span></div>`;
+  }).join("");
 }
 
 function select(name) {
@@ -42,6 +68,7 @@ function select(name) {
   $("detail").classList.remove("hidden");
   renderList();
   renderDetail();
+  renderMenu();
   $("detail").scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
@@ -144,6 +171,7 @@ function renderChart() {
       if (want) select(want);
     }
   });
+  store.watchAllMenus((m) => { menus = m; renderList(); renderMenu(); });
   setInterval(() => { renderList(); renderDetail(); }, 5000);   // 「◯秒前」の表示を進める
   new ResizeObserver(() => { renderDetail(); renderChart(); }).observe($("detail"));
 }

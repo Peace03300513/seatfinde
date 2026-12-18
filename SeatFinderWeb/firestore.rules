@@ -1,8 +1,8 @@
 rules_version = '2';
-// SeatFinder 用の Firestore ルール（授業デモ用）
-// ・誰でも読める（子アプリはログイン不要）
-// ・書き込みは決まった項目・大きさのデータだけ許可（いたずら防止の最低限）
-// ※ 本番運用ではログイン（Firebase Authentication）を付けて、親アプリだけが書き込めるようにする
+// SeatFinder 用の Firestore ルール（ログインなし版：実験・デモ用）
+// ・読み込み：誰でもOK
+// ・書き込み：決まった形・大きさのデータだけ許可（いたずら防止の最低限）
+// ※ 管理者ログインを使うときは firestore_login.rules に貼り替え、js/config.js の REQUIRE_LOGIN を true にする
 service cloud.firestore {
   match /databases/{database}/documents {
     match /facilities/{name} {
@@ -21,6 +21,11 @@ service cloud.firestore {
         allow read: if true;
         allow create: if request.resource.data.keys().hasOnly(['time','free','used','bag','total','level']);
       }
+    }
+    match /menus/{name} {
+      allow read, delete: if true;
+      allow create, update: if request.resource.data.keys().hasOnly(['items','updated'])
+        && request.resource.data.items.size() <= 100;
     }
   }
 }

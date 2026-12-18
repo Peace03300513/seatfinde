@@ -3,81 +3,129 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>親アプリ｜カメラで判定</title>
+<title>親アプリ｜管理者</title>
 <meta name="theme-color" content="#0b5d63">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="css/style.css">
+<style>
+  .who { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+  .items { display: grid; gap: 10px; }
+  .item { background: var(--panel); border-radius: 14px; padding: 10px 12px; }
+  .item .top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .item .top b { font-size: 17px; }
+  .item .top button { min-height: 36px; padding: 4px 10px; }
+  .seg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 8px; }
+  .seg button { font-weight: 700; padding: 6px 4px; }
+  .seg button.on.ok { background: var(--ok); border-color: var(--ok); color: #fff; }
+  .seg button.on.busy { background: var(--busy); border-color: var(--busy); color: #fff; }
+  .seg button.on.full { background: var(--full); border-color: var(--full); color: #fff; }
+</style>
 </head>
 <body>
 <header class="bar">
   <a href="index.html" aria-label="トップへ">‹</a>
-  <h1>親アプリ（カメラ側）</h1>
+  <h1>親アプリ（管理側）</h1>
   <span class="badge" id="mode">接続中…</span>
 </header>
 <main>
   <p class="msg err hidden" id="storeErr"></p>
 
-  <h2>① 環境を選ぶ</h2>
-  <div class="row">
-    <div style="flex:3 1 200px">
-      <label for="facName">環境名（選ぶか入力：図書館／学食／図書館2階 など）</label>
-      <input type="text" id="facName" list="facList" value="図書館" autocomplete="off" enterkeyhint="go">
-      <datalist id="facList"></datalist>
-    </div>
-    <button class="primary" id="switchBtn" style="flex:1 1 120px">切り替え</button>
-  </div>
-  <p class="msg" id="facMsg"></p>
+  <!-- ログイン（管理者だけ） -->
+  <section id="loginBox" class="hidden">
+    <h2>管理者ログイン</h2>
+    <form class="panel" id="loginForm">
+      <label for="email">メールアドレス</label>
+      <input type="email" id="email" autocomplete="username" required>
+      <label for="pw">パスワード</label>
+      <input type="password" id="pw" autocomplete="current-password" required>
+      <button class="primary" type="submit" style="margin-top:14px;width:100%">ログイン</button>
+      <p class="msg err" id="loginMsg"></p>
+    </form>
+    <p class="note">管理者のアカウントは Firebase の画面で作ります（SETUP.md の手順4）。利用者は <a href="child.html">子アプリ</a> を開いてください。</p>
+  </section>
 
-  <details class="panel" id="settings">
-    <summary>② 環境の設定（座席数・混雑の基準）</summary>
+  <div id="app" class="hidden">
+    <div class="who"><span class="note" id="who"></span><button id="logoutBtn">ログアウト</button></div>
+
+    <h2>① 場所を選ぶ</h2>
     <div class="row">
-      <div><label for="kind">種類（モード）</label><select id="kind"></select></div>
-      <div><label for="total">総座席数（カメラに映る範囲。0=自動）</label>
-        <input type="number" id="total" min="0" max="999" inputmode="numeric"></div>
+      <div style="flex:3 1 200px"><label for="facSel">場所</label><select id="facSel"></select></div>
+      <button id="addToggle" style="flex:1 1 120px">＋ 場所を追加</button>
     </div>
-    <label for="busy">『やや混雑』になる使用率：<b id="busyV"></b></label>
-    <input type="range" id="busy" min="0.1" max="1" step="0.05">
-    <label for="full">『満席』になる使用率：<b id="fullV"></b></label>
-    <input type="range" id="full" min="0.1" max="1" step="0.05">
-    <label for="conf">AIの信頼度しきい値：<b id="confV"></b></label>
-    <input type="range" id="conf" min="0.1" max="0.9" step="0.05">
-    <label for="overlap">使用中と判定する重なり率（人物∩椅子／椅子）：<b id="overlapV"></b></label>
-    <input type="range" id="overlap" min="0.05" max="0.8" step="0.05">
-    <label><input type="checkbox" id="unmatched"> 椅子が見えない人物も『使用中』に数える</label>
-    <div class="row" style="margin-top:12px">
-      <button class="primary" id="saveBtn">💾 設定を保存</button>
-      <button class="danger" id="delBtn">🗑 この環境を削除</button>
+    <form class="panel hidden" id="addForm" style="margin-top:10px">
+      <label for="newName">場所の名前（例：図書館2階、第2食堂、自習室A）</label>
+      <input type="text" id="newName" maxlength="60" required>
+      <div class="row">
+        <div><label for="newKind">種類（モード）</label><select id="newKind"></select></div>
+        <div><label for="newTotal">総座席数</label><input type="number" id="newTotal" min="0" max="2000" inputmode="numeric"></div>
+      </div>
+      <p class="note" id="newNote"></p>
+      <button class="primary" type="submit" style="width:100%">この場所を追加</button>
+    </form>
+    <p class="msg" id="facMsg"></p>
+
+    <details class="panel" id="settings">
+      <summary>② 場所の設定（座席数・混雑の基準）</summary>
+      <div class="row">
+        <div><label for="kind">種類（モード）</label><select id="kind"></select></div>
+        <div><label for="total">総座席数（カメラに映る範囲。0=自動）</label>
+          <input type="number" id="total" min="0" max="2000" inputmode="numeric"></div>
+      </div>
+      <label for="busy">『やや混雑』になる使用率：<b id="busyV"></b></label>
+      <input type="range" id="busy" min="0.1" max="1" step="0.05">
+      <label for="full">『満席』になる使用率：<b id="fullV"></b></label>
+      <input type="range" id="full" min="0.1" max="1" step="0.05">
+      <label for="conf">AIの信頼度しきい値：<b id="confV"></b></label>
+      <input type="range" id="conf" min="0.1" max="0.9" step="0.05">
+      <label for="overlap">使用中と判定する重なり率（人物∩椅子／椅子）：<b id="overlapV"></b></label>
+      <input type="range" id="overlap" min="0.05" max="0.8" step="0.05">
+      <label><input type="checkbox" id="unmatched"> 椅子が見えない人物も『使用中』に数える</label>
+      <div class="row" style="margin-top:12px">
+        <button class="primary" id="saveBtn">💾 設定を保存</button>
+        <button class="danger" id="delBtn">🗑 この場所を削除</button>
+      </div>
+    </details>
+
+    <h2>③ カメラで混み具合を判定</h2>
+    <div class="panel" id="loadBox">
+      <div class="note" id="loadMsg">AIモデルを読み込んでいます…</div>
+      <div class="progress"><i id="loadBar"></i></div>
     </div>
-  </details>
+    <div class="row" style="margin-top:10px">
+      <button class="primary" id="camBtn" disabled>▶ カメラ開始</button>
+      <div><label for="interval">判定の間隔</label>
+        <select id="interval">
+          <option value="0">できるだけ速く</option><option value="1000" selected>1秒ごと</option>
+          <option value="3000">3秒ごと</option><option value="10000">10秒ごと</option>
+        </select></div>
+    </div>
+    <label style="margin-top:8px"><input type="checkbox" id="privacy" checked> 顔のあたりにモザイク</label>
+    <video id="video" playsinline muted class="hidden"></video>
+    <canvas id="view" width="640" height="360" style="margin-top:10px"></canvas>
+    <div class="stats">
+      <div><b id="sFree">-</b><span>空き</span></div>
+      <div><b id="sUsed">-</b><span>使用中</span></div>
+      <div><b id="sBag">-</b><span>荷物</span></div>
+      <div><b id="sTotal">-</b><span>総座席</span></div>
+    </div>
+    <p style="text-align:center;margin:10px 0 0"><span class="chip na" id="sLevel">判定前</span></p>
+    <p class="note" id="perf"></p>
+    <p class="note" id="sent"></p>
+    <label for="photo">カメラが使えないときは写真で判定</label>
+    <input type="file" id="photo" accept="image/*" capture="environment">
 
-  <h2>③ カメラで判定</h2>
-  <div class="panel" id="loadBox">
-    <div class="note" id="loadMsg">AIモデルを読み込んでいます…</div>
-    <div class="progress"><i id="loadBar"></i></div>
+    <h2>④ 商品の在庫</h2>
+    <p class="note">ボタンを押すと、すぐ子アプリに反映されます（学食・売店など）。</p>
+    <div class="items" id="items"></div>
+    <form class="panel" id="itemForm" style="margin-top:10px">
+      <div class="row">
+        <div style="flex:3 1 180px"><label for="itemName">商品名</label><input type="text" id="itemName" maxlength="40" required></div>
+        <div style="flex:1 1 90px"><label for="itemPrice">値段（円・空欄可）</label><input type="number" id="itemPrice" min="0" max="99999" inputmode="numeric"></div>
+      </div>
+      <button class="primary" type="submit" style="margin-top:10px;width:100%">＋ 商品を追加</button>
+    </form>
+    <button id="resetStock" style="margin-top:10px;width:100%">すべて『在庫あり』に戻す（朝の準備用）</button>
   </div>
-  <div class="row" style="margin-top:10px">
-    <button class="primary" id="camBtn" disabled>▶ カメラ開始</button>
-    <div><label for="interval">判定の間隔</label>
-      <select id="interval">
-        <option value="0">できるだけ速く</option><option value="1000" selected>1秒ごと</option>
-        <option value="3000">3秒ごと</option><option value="10000">10秒ごと</option>
-      </select></div>
-  </div>
-  <label style="margin-top:8px"><input type="checkbox" id="privacy" checked> 顔のあたりにモザイク</label>
-  <video id="video" playsinline muted class="hidden"></video>
-  <canvas id="view" width="640" height="480" style="margin-top:10px"></canvas>
-  <div class="stats">
-    <div><b id="sFree">-</b><span>空き</span></div>
-    <div><b id="sUsed">-</b><span>使用中</span></div>
-    <div><b id="sBag">-</b><span>荷物</span></div>
-    <div><b id="sTotal">-</b><span>総座席</span></div>
-  </div>
-  <p style="text-align:center;margin:10px 0 0"><span class="chip na" id="sLevel">判定前</span></p>
-  <p class="note" id="perf"></p>
-  <p class="note" id="sent"></p>
-
-  <h2>写真で判定（カメラが使えないとき）</h2>
-  <input type="file" id="photo" accept="image/*" capture="environment">
 </main>
 <script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/ort.min.js"></script>
 <script type="module" src="js/parent.js"></script>
