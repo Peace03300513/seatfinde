@@ -3,12 +3,12 @@
 // ① Firebase の設定（SETUP.md の手順3でコピーしたものを貼り付ける）
 //    apiKey が空のままだと「お試しモード」：同じスマホ（同じブラウザ）の中だけで親→子が動く
 export const FIREBASE_CONFIG = {
-  apiKey: "",
-  authDomain: "",
-  projectId: "",
-  storageBucket: "",
-  messagingSenderId: "",
-  appId: "",
+  apiKey: "AIzaSyAMDs-WH1e_HHVsoRfKP6iQlPJruzQ4DQc",
+  authDomain: "seatfinder-d15d2.firebaseapp.com",
+  projectId: "seatfinder-d15d2",
+  storageBucket: "seatfinder-d15d2.firebasestorage.app",
+  messagingSenderId: "984085747479",
+  appId: "1:984085747479:web:46c91f54b6f4fc2a6a0952",
 };
 
 // ② AIモデル（Colab で変換した ONNX ファイル）
